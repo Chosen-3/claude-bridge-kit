@@ -1,6 +1,6 @@
 ---
 name: package-skill
-description: Turn one local Claude Code skill folder into a zip that claude.ai's skill upload accepts - moves unsupported front-matter keys under metadata, replaces the home path with ~, blocks the zip if a secret is found, and prints the upload link. Use when someone says "upload this skill to claude.ai", "package <skill>", or a skill drifted from its synced copy.
+description: Turn one local Claude Code skill folder into a zip that claude.ai's skill upload accepts - moves unsupported front-matter keys under metadata, replaces the home path with ~, blocks the zip if a secret is found, and prints the upload link. Use when someone says "upload this skill to claude.ai", "package a skill", or a skill drifted from its synced copy.
 ---
 
 # Package a skill

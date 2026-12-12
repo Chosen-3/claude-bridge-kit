@@ -54,7 +54,9 @@ node scripts/make-marketplace.mjs ~/my-skills-repo groups.json --name my-skills
 | Scripts | yes | no |
 
 There's no top-level `bin/`, so the plugin also installs on claude.ai, but the scan only makes
-sense in Claude Code on your own computer.
+sense in Claude Code on your own computer. claude.ai syncs marketplaces only from private
+repositories, so to use it there, download this repo as a zip and use **Upload plugin** at
+claude.ai/customize/plugins.
 
 ## License
 MIT

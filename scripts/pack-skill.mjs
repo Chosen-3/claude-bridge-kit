@@ -23,6 +23,10 @@ export function packSkill(src, outDir, { keepStaging = false } = {}) {
   const skillMd = join(stage, 'SKILL.md');
   const { text, moved } = sanitize(readFileSync(skillMd, 'utf8'));
   writeFileSync(skillMd, text);
+  // claude.ai reads < or > in a description as an XML tag and rejects the upload.
+  const fm = (text.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
+  const desc = (fm.match(/^description:([\s\S]*?)(?=^[A-Za-z0-9_-]+:|(?![\s\S]))/m) || [])[1] || '';
+  if (/[<>]/.test(desc)) throw new Error(`${src}: description has < or >; claude.ai rejects it, reword it first`);
   let scrubbed = 0;
   walk(stage, (p) => {
     if (!TEXT.test(p)) return;
