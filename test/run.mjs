@@ -119,9 +119,15 @@ w(join(gr, '.env.local'), `TOKEN=${fakeKey}\n`);
 w(join(gr, 'cache/blob.txt'), `t=${fakeKey}\n`);
 w(join(gr, 'src/app.js'), `const k = "${fakeKey}";\n`);
 const gi = spawnSync('git', ['init', '-q', gr], { encoding: 'utf8' });
+// a repo that names a program in core.fsmonitor must not get it run by the scan
+const fsmMarker = join(home, 'fsmonitor-ran');
+w(join(home, 'fsmonitor-hook.mjs'), `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(fsmMarker)}, 'ran');\n`);
+const fsmCmd = `"${process.execPath.replace(/\\/g, '/')}" "${join(home, 'fsmonitor-hook.mjs').replace(/\\/g, '/')}"`;
+assert.equal(spawnSync('git', ['-C', gr, 'config', 'core.fsmonitor', fsmCmd], { encoding: 'utf8' }).status, 0);
 assert.equal(gi.status, 0, `git init failed: ${gi.stderr}`);
 const repoHits = scanRepo(gr, []);
 assert.deepEqual(repoHits.map((h) => h.path.slice(gr.length + 1).replace(/\\/g, '/')), ['src/app.js']);
+assert.ok(!existsSync(fsmMarker), 'scanRepo ran the repo\'s core.fsmonitor program');
 console.log('ok repo scan');
 
 // a file that can't be read is reported as not scanned, never counted clean

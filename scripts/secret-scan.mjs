@@ -4,9 +4,9 @@
 // Import scanText() to use it from other scripts.
 import { readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { join, resolve, dirname } from 'node:path';
 import { walk } from './lib.mjs';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 export const RULES = [
   ['anthropic-key', /sk-ant-[A-Za-z0-9_-]{20,}/],
@@ -57,11 +57,17 @@ export function scanPaths(paths, skipped) {
   return found;
 }
 
+// The folder git is started from. On Windows a bare 'git' is looked up in the start folder before
+// PATH, so start it from this script's own folder, never from a repo being scanned.
+const HERE = dirname(fileURLToPath(import.meta.url));
+
 // Files git would publish: tracked plus untracked-but-not-ignored. Null when dir is not a git work tree.
+// The repo being scanned may not be the user's own: core.fsmonitor in its .git/config names a program
+// that git runs while listing files, so it is switched off here.
 export function gitFiles(dir) {
   try {
-    const out = execFileSync('git', ['-C', dir, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-      { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+    const out = execFileSync('git', ['-c', 'core.fsmonitor=false', '-C', resolve(dir), 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      { cwd: HERE, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
     return out.split('\0').filter(Boolean).map((f) => join(dir, f));
   } catch { return null; }
 }

@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.2.1 (2026-12-12)
-- Repo secret scan reads only files git would publish (tracked, or untracked and not ignored), so ignored `.env` files, browser profiles and caches no longer count as leaks.
+- Repo secret scan reads only files git would publish (tracked, or untracked and not ignored), so ignored `.env` files, browser profiles and caches no longer count as leaks. It runs git with `core.fsmonitor` off, so a scanned repo's config can't make it run a program.
 - A locked or vanished file no longer crashes `/bridge-kit:advise` (seen on a live Chrome profile on Windows: EBUSY). The advice lists it as not scanned, and the `secret-scan.mjs` command prints it and exits 1, since an unread file is not a clean one.
 - `inventory.mjs` suggests `claude-ai-marketplace` for a skill over 30 MB (it said `plugin`, which is not one of the nine destinations).
 - Repo hardening: SECURITY.md (private vulnerability reports, release checksums), CONTRIBUTING.md, CODEOWNERS, Dependabot for workflow actions, CodeQL.
