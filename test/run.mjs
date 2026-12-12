@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // End-to-end checks against a throwaway fake home. Run: node test/run.mjs
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, truncateSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -41,6 +41,20 @@ assert.equal(by('mcp', 'remote').destination, 'connector');
 assert.deepEqual(by('mcp', 'remote').headerKeys, ['Authorization']);
 assert.ok(by('memory', 'p1'));
 console.log('ok inventory');
+
+// a skill over 30 MB goes to a plugin marketplace (own home, so the other checks keep their counts)
+const bigHome = mkdtempSync(join(tmpdir(), 'bk-big-'));
+const bigDir = join(bigHome, '.claude', 'skills', 'big-skill');
+w(join(bigDir, 'SKILL.md'), '---\nname: big-skill\ndescription: A large skill.\n---\nx\n');
+w(join(bigDir, 'weights.bin'), '');
+truncateSync(join(bigDir, 'weights.bin'), 30_000_001);
+const bigRun = spawnSync(process.execPath, [join(root, 'scripts', 'inventory.mjs'), '--out', join(bigHome, 'inv.json')],
+  { env: { ...env, HOME: bigHome, USERPROFILE: bigHome, CLAUDE_CONFIG_DIR: join(bigHome, '.claude') }, encoding: 'utf8' });
+assert.equal(bigRun.status, 0, bigRun.stderr);
+const bigItem = JSON.parse(readFileSync(join(bigHome, 'inv.json'), 'utf8')).items.find((i) => i.name === 'big-skill');
+assert.equal(bigItem.destination, 'claude-ai-marketplace');
+rmSync(bigHome, { recursive: true, force: true });
+console.log('ok large skill');
 
 // pack clean skill
 const out = join(home, 'out');
