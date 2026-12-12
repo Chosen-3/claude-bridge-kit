@@ -1,95 +1,166 @@
+<p align="center">
+  <img src="assets/hero.png" alt="Bridge Kit: scan, explain, suggest, flag, set up" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Chosen-3/claude-bridge-kit/actions/workflows/validate.yml"><img src="https://github.com/Chosen-3/claude-bridge-kit/actions/workflows/validate.yml/badge.svg" alt="validate"></a>
+  <img src="https://img.shields.io/badge/version-0.2.0-0f172a" alt="version 0.2.0">
+  <img src="https://img.shields.io/badge/node-18%2B-0f172a" alt="Node 18+">
+  <img src="https://img.shields.io/badge/dependencies-none-0f172a" alt="no dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f172a" alt="MIT"></a>
+</p>
+
 # Bridge Kit
 
-**A Claude Code plugin that runs on your computer and sets you up for
-[claude.ai Projects](https://claude.ai/projects).** Run `/bridge-kit:advise` and it:
+A Claude Code plugin that looks at how you already use Claude Code on your computer and sets you
+up for [claude.ai Projects](https://claude.ai/projects). It writes the project instructions, memory,
+scheduled tasks and skill bundles for you, points out what is broken or unsafe, and then walks
+you through setup one step at a time. Nothing changes until you say yes.
 
-1. **Scans** your Claude Code setup (skills, agents, commands, plugins, MCP servers, settings) and
-   the repos you name. It reads names and shapes only, never secret values.
-2. **Explains** in plain words what a Project would do for you: instructions every thread starts
-   with, memory that carries over, threads that work while you are away, scheduled tasks, and
-   threads on your own computer when the work needs it.
-3. **Suggests** what fits your setup and writes drafts for you to review: project instructions, a
-   memory layout, scheduled tasks with a least-privilege tool line each plus shared guardrails,
-   skill bundles, and which work belongs in the cloud or on your computer.
-4. **Flags gaps**: secret-shaped strings in skills or repos (reported as `file:line` only), `.env`
-   files git would commit, skills claude.ai would refuse, MCP names that clash, repos with no
-   CLAUDE.md, CI or tests, and hooks that won't run in the cloud.
-5. **Walks setup** one step at a time. It changes a local file only after you say yes to that
-   change, and the claude.ai steps come as a checklist with links for you to click.
-
-Nothing leaves your machine. Every draft is secret-scanned before the run ends.
-
-## Install
 ```
 claude plugin marketplace add Chosen-3/claude-bridge-kit
 claude plugin install bridge-kit@bridge-kit
 ```
-Then, in Claude Code, from any folder:
-```
-/bridge-kit:advise
-```
-It asks which repos you work in and what you use Claude for, then runs. Needs Node 18 or newer
-(Claude Code already has it). No other dependencies.
+Then type `/bridge-kit:advise` in any Claude Code session.
 
-What you get, in `~/claude-bridge/<date>/advice/`:
-| File | What it is |
+<p align="center">
+  <img src="assets/advise-preview.png" alt="A /bridge-kit:advise run: fix-first list, suggested scheduled tasks, and the first setup step waiting for a yes" width="92%">
+  <br><sub>A real run against a demo setup (11 skills, 2 MCP servers, one Next.js repo with Sentry and Netlify).</sub>
+</p>
+
+## What it does
+
+| Step | What happens |
 |---|---|
-| `ADVICE.md` | The report: how Projects help you, fix-first list, suggested tasks, bundles, routing |
-| `SETUP-CHECKLIST.md` | The claude.ai steps, in order, with links |
-| `drafts/project-instructions.md` | Paste into your Project's instructions |
-| `drafts/memory/` | A memory index and starter docs |
-| `drafts/scheduled/` | One skill per suggested task, `GUARDRAILS.md`, and `TASKS.md` with the words to ask for each task |
-| `drafts/bundles/groups.json` | Skill groups for `/bridge-kit:make-marketplace` |
+| **1. Scan** | Reads your skills, agents, commands, plugins, MCP servers and settings, plus the repos you name. Only names and shapes: MCP `env` and `headers` become key names, and no secret value is read into a report. |
+| **2. Explain** | Says in plain words what a Project would do for *you*: instructions every thread starts with, memory that carries over, threads that keep working while you're away, scheduled checks, and threads on your own computer when the work needs it. |
+| **3. Suggest** | Writes drafts you can edit: project instructions, a memory layout, scheduled tasks, skill bundles, and which work belongs in the cloud or on your computer. |
+| **4. Flag** | Lists what to fix first, most serious first (see below). |
+| **5. Set up** | Goes through the changes one at a time and asks before each. Steps on claude.ai come as a checklist with links, for you to click. |
 
-## Why
-Cloud project threads load your repo's `.claude/` folder, claude.ai skills and plugins, and
-claude.ai connectors. They don't see `~/.claude`, local stdio MCP servers, hooks, or your CLI's auto
-memory. Bridge Kit sorts each local piece into the place that does reach them, or tells you it
-has to stay local.
+### What it flags
+- Strings shaped like secrets in skills or repos, shown as `file:line rule` only, with the advice to rotate them.
+- `.env` files that `.gitignore` doesn't cover.
+- Skills that claude.ai would refuse: front-matter keys outside `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`, or `<` / `>` in a description. One such skill fails a whole plugin on claude.ai.
+- MCP servers whose names differ only in letter case (some JSON readers choke on them).
+- Repos with no `CLAUDE.md`, no CI or no tests, so a cloud thread has no runbook or no way to prove a change.
+- Hooks and `.mcp.json` files, which cloud project threads don't run.
 
-## Options and updates
-Claude Code asks for an output folder at install (default `~/claude-bridge`). Update later with
-`claude plugin update bridge-kit@bridge-kit`.
+### Scheduled tasks, only where they fit
+Each suggested task comes as a skill with a **"Tools for this run, and nothing else"** line, and
+shares one `GUARDRAILS.md`: no deploys, merges, outside messages or live migrations without your
+typed go; changes only on a `claude/` branch with a draft PR; secrets reported by location only.
+
+| Task | Suggested when | Default time |
+|---|---|---|
+| Morning brief | you named a repo | weekdays 08:00 |
+| Error triage | a repo uses Sentry | daily 12:00 |
+| Site health | a repo has a deploy config or a CNAME | Thursdays 13:00 |
+| Dependency and secrets sweep | a repo has a lockfile | Wednesdays 15:00 |
+| Claude config drift | 10+ skills, or repo `.claude` files | Mondays 14:00 |
+| Project memory tidy | always | 1st of the month 16:00 |
+
+Times use your computer's time zone. `drafts/scheduled/TASKS.md` gives the exact sentence to type
+in your Project chat to create each one.
+
+## What you get
+
+Everything lands in `~/claude-bridge/<date>/advice/` (you pick the folder at install):
+
+```text
+advice/
+├── ADVICE.md                  the report: how Projects help you, fix-first list, tasks, bundles, routing
+├── SETUP-CHECKLIST.md         the claude.ai steps, in order, with links
+├── advice.json                the same findings as data
+└── drafts/
+    ├── project-instructions.md    paste into your Project's instructions
+    ├── memory/                    MEMORY.md index + how-i-work, routing, repos, scheduled-tasks
+    ├── scheduled/                 GUARDRAILS.md, TASKS.md, one SKILL.md per task
+    └── bundles/groups.json        skill groups for /bridge-kit:make-marketplace
+```
+
+## Why this is needed
+
+Cloud project threads only see some of your setup:
+
+| Reaches a cloud thread | Stays on your computer |
+|---|---|
+| The repo's `CLAUDE.md` and `.claude/` skills, agents, commands | `~/.claude` (your personal skills, agents, settings) |
+| Skills and plugins on your claude.ai account | Local (stdio) MCP servers |
+| claude.ai connectors (remote MCP) | Hooks, permission rules, `.mcp.json` |
+| Project instructions and project memory | Claude Code's auto memory |
+
+Bridge Kit sorts each piece of your setup into a place a thread can reach, or tells you it has to
+stay local and run in a thread on your computer.
 
 ## All commands
+
 | Command | Does |
 |---|---|
-| `/bridge-kit:advise` | Scan, explain, suggest, then set up step by step with a yes before each change |
-| `/bridge-kit:bridge` | Whole flow: inventory → sort → build → secret check → `UPLOAD-CHECKLIST.md` |
-| `/bridge-kit:inventory` | Names-only list of your setup with a suggested destination per item |
-| `/bridge-kit:package-skill <folder>` | One skill → claude.ai-ready zip |
-| `/bridge-kit:make-marketplace` | A git repo of skills → private plugin marketplace, no copies |
+| `/bridge-kit:advise` | Scan, explain, suggest, flag, then set up step by step |
+| `/bridge-kit:bridge` | Package everything: inventory → sort → skill zips and drafts → secret check → `UPLOAD-CHECKLIST.md` |
+| `/bridge-kit:inventory` | A names-only list of your setup, with a suggested destination per item |
+| `/bridge-kit:package-skill <folder>` | One skill → a zip that claude.ai's skill upload accepts |
+| `/bridge-kit:make-marketplace` | A git repo of skills → a plugin marketplace, without copying files |
 | `/bridge-kit:distill-memory` | Auto memory → short subject docs for a Project |
-| `/bridge-kit:handoff` | This session → `docs/handoffs/<date>-<topic>.md` for a cloud thread |
+| `/bridge-kit:handoff` | This session → `docs/handoffs/<date>-<topic>.md` for a cloud thread to pick up |
 
-Scripts also run on their own (Node 18+, no dependencies):
+The scripts also run on their own (Node 18+, no dependencies):
 ```
-node scripts/advise.mjs --inventory inventory.json --out ./advice --repo ~/code/my-app
 node scripts/inventory.mjs --out inventory.json
+node scripts/advise.mjs --inventory inventory.json --out ./advice --repo ~/code/my-app
 node scripts/pack-skill.mjs ~/.claude/skills/my-skill ./out
 node scripts/secret-scan.mjs ./out
-node scripts/make-marketplace.mjs ~/my-skills-repo groups.json --name my-skills
+node scripts/make-marketplace.mjs ~/my-skills-repo groups.json --name my-skills --claude-ai
 ```
 
 ## Safety
-- Read-only scan by name. MCP `env` and `headers` are reduced to key names; settings to key names.
-- Every packaged file is secret-scanned; a hit blocks that zip and is reported as `path:line rule` only.
-- Your home path is replaced with `~` in packaged text files.
-- Memory is opt-in (`scan_memory`), and the distill step drops personal, health, family, money and machine-specific notes.
-- Two read-only helper agents (no write, shell or network tools): `bridge-classifier`, `secret-auditor`.
-- One optional SessionStart hook prints a line when local skills drift from their claude.ai synced copies (`drift_nudge`, on by default).
+
+- **Nothing leaves your computer.** No uploads, pushes, installs or claude.ai changes are made for you.
+- **A yes before every local change.** You see the file or the diff first.
+- **Secrets stay out.** Every draft and zip is secret-scanned. A hit stops the run (or blocks that zip) and is reported as `path:line rule`, never the value. Your home path becomes `~`.
+- **Memory is opt-in** (`scan_memory`). The distill step drops personal, health, family, money and machine-specific notes.
+- **Read-only helpers.** The `bridge-classifier` and `secret-auditor` agents have no write, shell or network tools.
+- **One small hook.** At session start it prints a line if local skills differ from their claude.ai copies (`drift_nudge`, on by default).
 
 ## Where it works
+
 | Part | Claude Code | claude.ai / Cowork |
 |---|---|---|
-| Skills | yes | yes (no local machine to scan) |
+| Skills | yes | yes, but there is no local setup to scan |
 | Agents, hook | yes | Cowork only |
 | Scripts | yes | no |
 
-There's no top-level `bin/`, so the plugin also installs on claude.ai, but the scan only makes
-sense in Claude Code on your own computer. claude.ai syncs marketplaces only from private
-repositories, so to use it there, download this repo as a zip and use **Upload plugin** at
-claude.ai/customize/plugins.
+claude.ai syncs plugin marketplaces only from private repositories. To use this plugin there,
+download the repo as a zip and use **Upload plugin** at
+[claude.ai/customize/plugins](https://claude.ai/customize/plugins).
 
-## License
-MIT
+## Project structure
+
+```text
+.claude-plugin/   plugin.json, marketplace.json, icon
+skills/           advise, bridge, inventory, package-skill, make-marketplace, distill-memory, handoff
+agents/           bridge-classifier, secret-auditor (read-only)
+scripts/          advise, inventory, pack-skill, sanitize-frontmatter, secret-scan, make-marketplace, drift-nudge, zip, lib
+templates/        project instructions, memory doc, upload checklist, advisor/GUARDRAILS.md
+hooks/            SessionStart drift note
+assets/           README images
+test/run.mjs      end-to-end tests against a throwaway home folder
+```
+
+## Develop
+
+```
+node test/run.mjs                     # end-to-end tests, no network
+claude plugin validate . --strict     # manifest, skills, agents, hook
+node scripts/secret-scan.mjs .        # must report 0 findings
+```
+CI runs all three on every push.
+
+## Notes
+
+Bridge Kit is an independent community plugin. It is not made or endorsed by Anthropic. Feature
+names and links match the [Claude Code docs](https://code.claude.com/docs) as of December 2026.
+Check them there if something has moved.
+
+MIT licensed. See [LICENSE](LICENSE).

@@ -142,21 +142,24 @@ task({ id: 'memory-hygiene', title: 'Project memory tidy', when: `1st of the mon
   steps: ['Read every memory doc.', 'Flag docs over 4 KB, duplicates, contradictions and stale paths.', 'Fix the obvious ones and list the rest for me.'] });
 
 // ---------- Skill bundles ----------
+// Each bucket scores whole-word hits in a skill's name and description; the best score wins.
 const BUCKETS = [
-  ['web-craft', /(css|ui|ux|design|motion|anim|gsap|three|webgl|scroll|react|tailwind|layout|font|svg|canvas|frontend)/i, 'Front-end design, motion and UI craft'],
-  ['ops', /(deploy|ci|docker|vercel|netlify|aws|cloud|infra|monitor|sentry|log|release|git)/i, 'Deploys, CI, monitoring and release work'],
-  ['data', /(sql|postgres|mysql|supabase|database|db|data|etl|csv|analytics)/i, 'Databases and data work'],
-  ['writing', /(writ|copy|doc|article|blog|email|brand|voice|slides|presentation)/i, 'Writing, docs and presentations'],
-  ['security', /(secur|audit|vuln|secret|pentest|owasp|auth)/i, 'Security checks and audits'],
+  ['web-craft', /\b(css|ui|ux|design|motion|animations?|animate|gsap|three(\.js)?|webgl|scroll|react|r3f|tailwind|layouts?|fonts?|svg|canvas|front-?end|landing|hero|responsive)\b/gi, 'Front-end design, motion and UI craft'],
+  ['ops', /\b(deploys?|deployment|ci|docker|vercel|netlify|aws|infra|monitoring|sentry|errors?|logs|release|preview|smoke)\b/gi, 'Deploys, CI, monitoring and error fixing'],
+  ['data', /\b(sql|postgres|mysql|supabase|database|db|queries|indexes|etl|csv|analytics)\b/gi, 'Databases and data work'],
+  ['writing', /\b(write|writing|copy|docs?|articles?|blog|email|brand|voice|slides|changelog|notes)\b/gi, 'Writing, docs and presentations'],
+  ['security', /\b(security|audit|vulnerabilit(y|ies)|secrets?|owasp|rls|row-level|leaks?)\b/gi, 'Security checks and audits'],
 ];
 const bundles = {};
 for (const s of of('skill').filter((s) => s.destination === 'claude-ai-skill' && !(s.extraKeys || []).length && !s.descAngleBrackets)) {
-  const hay = `${s.name} ${s.description || ''}`;
-  const b = BUCKETS.find(([, re]) => re.test(hay));
+  const hay = `${(s.name || '').replace(/-/g, ' ')} ${s.description || ''}`;
+  const scored = BUCKETS.map((b) => [b, (hay.match(b[1]) || []).length]).sort((x, y) => y[1] - x[1]);
+  const b = scored[0][1] ? scored[0][0] : null;
   const key = b ? b[0] : 'general';
   (bundles[key] ||= { description: b ? b[2] : 'Other skills', skills: [] }).skills.push(s.folder || s.name);
 }
-for (const k of Object.keys(bundles)) if (bundles[k].skills.length < 3) { (bundles.general ||= { description: 'Other skills', skills: [] }); if (k !== 'general') { bundles.general.skills.push(...bundles[k].skills); delete bundles[k]; } }
+// Fold groups under 2 skills into "general" so no bundle is a lone skill.
+for (const k of Object.keys(bundles)) if (k !== 'general' && bundles[k].skills.length < 2) { (bundles.general ||= { description: 'Other skills', skills: [] }).skills.push(...bundles[k].skills); delete bundles[k]; }
 const skillCount = of('skill').filter((s) => !s.synced).length;
 
 // ---------- Write drafts ----------
