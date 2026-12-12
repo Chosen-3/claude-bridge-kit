@@ -2,7 +2,7 @@
 
 ## Unreleased
 - Repo hardening: SECURITY.md (private vulnerability reports, release checksums), CONTRIBUTING.md, CODEOWNERS, Dependabot for workflow actions, CodeQL.
-- Workflows pin every action to a commit SHA, run with read-only tokens and no stored credentials, and pin the Claude Code version used for validation.
+- Workflows pin every action to a commit SHA, run with read-only tokens and no stored credentials, and pin the Claude Code version used for validation (its install script still runs: it fetches the native binary).
 - New release workflow: a `v*` tag that matches plugin.json builds a zip of the tagged commit plus its SHA-256 and attaches both to a GitHub release.
 
 ## 0.2.0 (2026-12-12)
