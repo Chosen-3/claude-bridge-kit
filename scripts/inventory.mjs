@@ -55,6 +55,7 @@ if (existsSync(skillsDir)) {
       kind: 'skill', name: fm?.name || e.name, folder: e.name,
       description: (fm?.description || '').slice(0, 200),
       extraKeys: fm ? Object.keys(fm).filter((k) => !AI_KEYS.includes(k)) : ['(no front matter)'],
+      descAngleBrackets: /[<>]/.test(String(fm?.description || '')),
       files: st.files, bytes: st.bytes, hasBin: existsSync(join(dir, 'bin')),
       localHints: (text.match(new RegExp(LOCAL_HINT, 'gi')) || []).length,
       secretFindings: scanPaths([dir]).length,
