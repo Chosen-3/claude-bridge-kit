@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { readJson, walk, scrubPaths, CLAUDE_DIR } from './lib.mjs';
-import { scanPaths } from './secret-scan.mjs';
+import { scanPaths, scanRepo } from './secret-scan.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -57,7 +57,7 @@ function repoSignals(dir) {
   const settings = readJson(join(dc, 'settings.json')) || {};
   const gi = has('.gitignore') ? readFileSync(join(dir, '.gitignore'), 'utf8') : '';
   const envFiles = readdirSync(dir).filter((f) => /^\.env(\..+)?$/.test(f) && !/\.(example|sample|template)$/.test(f));
-  const secretHits = scanPaths([dir]).filter((h) => !/[\\/](test|tests|fixtures?|__tests__)[\\/]/.test(h.path));
+  const secretHits = scanRepo(dir).filter((h) => !/[\\/](test|tests|fixtures?|__tests__)[\\/]/.test(h.path));
   return {
     name: basename(dir), remote: remoteOf(dir),
     claudeMd: has('CLAUDE.md') || has('.claude/CLAUDE.md'),
