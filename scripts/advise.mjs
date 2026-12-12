@@ -252,14 +252,10 @@ Nothing has left this computer. The steps on claude.ai are yours to click. Tick 
 
 const sev = { high: 0, medium: 1, low: 2, info: 3 };
 gaps.sort((a, b) => sev[a.severity] - sev[b.severity]);
-write('ADVICE.md', `# Your Claude setup: what I found and what I suggest
+write('ADVICE.md', `# Your Claude setup: findings and suggestions
 
-## How a Project helps you, in plain words
-- **One place for one goal.** A Project holds your instructions, memory and repos, so every thread starts knowing how you work.
-- **Threads run while you are away.** Each piece of work gets its own thread in the cloud; you come back to results and pull requests, not a terminal.
-- **Memory carries over.** Facts and corrections you give once are saved and read by later threads.
-- **Scheduled tasks.** Recurring checks (errors, sites, dependencies) start a thread on a timer and report only what needs you.
-- **Your computer when needed.** Work that needs local tools runs in a thread on your machine through Remote Control.
+## What a Project changes for you
+A Project keeps your instructions, memory and repos together, so every thread starts out knowing how you work. Each piece of work runs in its own cloud thread, and you come back to results and pull requests instead of a terminal. Facts and corrections you give once are saved to memory for later threads. Scheduled tasks start a thread on a timer and report only what needs you. Work that needs tools on your computer runs in a thread on your computer through Remote Control.
 
 ## What I scanned
 - ${skillCount} skills, ${of('agent').length} agents, ${of('command').length} commands, ${of('plugin').length} plugins, ${of('mcp').length} MCP servers (${localMcp.length} local-only, ${remoteMcp.length} remote).

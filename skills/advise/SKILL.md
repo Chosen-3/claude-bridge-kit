@@ -27,7 +27,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/advise.mjs" --inventory <kit>/inventory.json
 
 ## 2. Explain and suggest
 Read `<kit>/ADVICE.md` and tell the user, in this order and in under 25 lines:
-1. What a Project would do for them (the five points in ADVICE.md, tied to what you found).
+1. What a Project would change for them (the first section of ADVICE.md), tied to what you found.
 2. "Fix first" items, highest first. A secret finding always comes first, with the advice to
    rotate it, never with the value.
 3. The two or three scheduled tasks that would save them the most time, and why.
