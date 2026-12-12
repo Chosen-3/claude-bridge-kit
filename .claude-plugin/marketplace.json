@@ -1,0 +1,8 @@
+{
+  "name": "bridge-kit",
+  "description": "Bridge Kit: move a local Claude Code setup into claude.ai Projects.",
+  "owner": { "name": "Chosen Systems" },
+  "plugins": [
+    { "name": "bridge-kit", "source": "./", "description": "Scan, sort, package and secret-check your local Claude Code setup for claude.ai Projects." }
+  ]
+}

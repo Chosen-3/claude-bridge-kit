@@ -1,0 +1,16 @@
+name: validate
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i -g @anthropic-ai/claude-code
+      - run: claude plugin validate . --strict
+      - run: node test/run.mjs
+      - name: No personal data or secrets
+        run: node scripts/secret-scan.mjs . && ! grep -rIlE '(/Users/|C:\\\\Users\\\\|/home/)[A-Za-z]' --exclude-dir=.git --exclude-dir=test --exclude=lib.mjs --exclude=*.yml .

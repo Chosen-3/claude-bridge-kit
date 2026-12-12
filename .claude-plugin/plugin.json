@@ -1,0 +1,31 @@
+{
+  "name": "bridge-kit",
+  "displayName": "Bridge Kit",
+  "version": "0.1.0",
+  "description": "Package your local Claude Code setup (skills, agents, commands, MCP servers, memory) into a reviewed, secret-free kit for claude.ai Projects and cloud sessions.",
+  "author": { "name": "Chosen Systems" },
+  "homepage": "https://github.com/Chosen-3/claude-bridge-kit",
+  "repository": "https://github.com/Chosen-3/claude-bridge-kit",
+  "license": "MIT",
+  "keywords": ["claude-ai", "projects", "skills", "migration", "portability"],
+  "userConfig": {
+    "output_dir": {
+      "type": "directory",
+      "title": "Kit output folder",
+      "description": "Where /bridge-kit:bridge writes the kit. A dated subfolder is created per run.",
+      "default": "~/claude-bridge"
+    },
+    "scan_memory": {
+      "type": "boolean",
+      "title": "Include auto memory",
+      "description": "Also list and distill ~/.claude/projects/*/memory. Off by default: memory often holds private notes.",
+      "default": false
+    },
+    "drift_nudge": {
+      "type": "boolean",
+      "title": "Session-start drift note",
+      "description": "Print one line at session start when local skills differ from their claude.ai synced copies.",
+      "default": true
+    }
+  }
+}
