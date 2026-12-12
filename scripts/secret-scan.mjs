@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Scan files for credential-shaped strings. Prints path:line rule only, never the value.
-// Usage: node secret-scan.mjs <file-or-dir> [...]  (exit 1 when anything is found)
+// Usage: node secret-scan.mjs <file-or-dir> [...]  (exit 1 when anything is found or a file could not be read)
 // Import scanText() to use it from other scripts.
 import { readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -33,12 +33,24 @@ export function scanText(text) {
 }
 
 const BINARY = /\.(png|jpe?g|gif|webp|ico|glb|gltf|bin|zip|gz|mp4|mov|webm|woff2?|ttf|otf|pdf|exe|dll|so|wasm)$/i;
-export function scanPaths(paths) {
+// Read errors that mean the file can't be read right now: locked (a live browser profile, a database
+// in use), gone since it was listed, or not ours to read.
+const UNREADABLE = new Set(['EBUSY', 'EPERM', 'EACCES', 'ENOENT']);
+
+// skipped: pass an array to collect files that could not be read, as { path, code }, instead of
+// failing on the first one. An unscanned file is not a clean file, so callers must report them.
+export function scanPaths(paths, skipped) {
   const found = [];
   const one = (p) => {
-    // A locked or vanished file (a live browser profile, a database in use) is skipped, never fatal.
     let text;
-    try { if (BINARY.test(p) || statSync(p).size > 5_000_000) return; text = readFileSync(p, 'utf8'); } catch { return; }
+    try {
+      if (BINARY.test(p) || statSync(p).size > 5_000_000) return;
+      text = readFileSync(p, 'utf8');
+    } catch (e) {
+      if (!skipped || !UNREADABLE.has(e.code)) throw e;
+      skipped.push({ path: p, code: e.code });
+      return;
+    }
     for (const h of scanText(text)) found.push({ path: p, ...h });
   };
   for (const p of paths) statSync(p).isDirectory() ? walk(p, one) : one(p);
@@ -56,17 +68,24 @@ export function gitFiles(dir) {
 
 // Scan a repo the way it would leave the machine: in a git work tree, only files git would publish
 // (ignored .env files, browser profiles and caches stay out); elsewhere the whole folder.
-export function scanRepo(dir) {
+// skipped works as in scanPaths.
+export function scanRepo(dir, skipped) {
   const files = gitFiles(dir);
-  if (!files) return scanPaths([dir]);
-  return scanPaths(files.filter((f) => { try { return statSync(f).isFile(); } catch { return false; } }));
+  if (!files) return scanPaths([dir], skipped);
+  // A tracked file deleted from the work tree has nothing left to scan. Any other stat error goes on
+  // to scanPaths, which reports the file as not scanned.
+  const isFile = (f) => { try { return statSync(f).isFile(); } catch (e) { if (e.code === 'ENOENT') return false; return true; } };
+  return scanPaths(files.filter(isFile), skipped);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const paths = process.argv.slice(2);
   if (!paths.length) { console.error('usage: secret-scan.mjs <path> [...]'); process.exit(2); }
-  const found = scanPaths(paths);
+  const skipped = [];
+  const found = scanPaths(paths, skipped);
   for (const f of found) console.log(`${f.path}:${f.line} ${f.rule}`);
+  for (const s of skipped) console.log(`${s.path}: not scanned (${s.code})`);
   console.log(`${found.length} finding(s)`);
-  process.exit(found.length ? 1 : 0);
+  if (skipped.length) console.log(`${skipped.length} file(s) could not be read, so the scan is incomplete`);
+  process.exit(found.length || skipped.length ? 1 : 0);
 }
