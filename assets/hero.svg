@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="Bridge Kit: scan, explain, suggest, flag, set up">
+  <title>Bridge Kit: scan, explain, suggest, flag, set up</title>
+  <style>@media (prefers-reduced-motion: reduce){*{animation:none!important}.r{opacity:1!important}}
+  .t{font-family:-apple-system,'Segoe UI',Inter,Helvetica,Arial,sans-serif}text.t:not([fill]){fill:#e2e8f0}.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}
+  .card{fill:#0f172a;stroke:#1f2a44;stroke-width:1.2}
+  .glow{fill:none;stroke:#5eead4;stroke-width:1.6;opacity:0}
+  .bar{fill:#5eead4;transform-box:fill-box;transform-origin:left center;animation:bar 10s linear infinite}
+  @keyframes bar{0%{transform:scaleX(0)}83.3%{transform:scaleX(1)}92%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+  .g0{animation:g0 10s ease-in-out infinite}@keyframes g0{0%,0.0%{opacity:0}3.0%,16.7%{opacity:1}22.7%,100%{opacity:.25}}
+  .n0{animation:n0 10s ease-in-out infinite}@keyframes n0{0%,0.0%{fill:#475569}3.0%,100%{fill:#5eead4}}
+  .g1{animation:g1 10s ease-in-out infinite}@keyframes g1{0%,16.7%{opacity:0}19.7%,33.3%{opacity:1}39.3%,100%{opacity:.25}}
+  .n1{animation:n1 10s ease-in-out infinite}@keyframes n1{0%,16.7%{fill:#475569}19.7%,100%{fill:#5eead4}}
+  .g2{animation:g2 10s ease-in-out infinite}@keyframes g2{0%,33.3%{opacity:0}36.3%,50.0%{opacity:1}56.0%,100%{opacity:.25}}
+  .n2{animation:n2 10s ease-in-out infinite}@keyframes n2{0%,33.3%{fill:#475569}36.3%,100%{fill:#5eead4}}
+  .g3{animation:g3 10s ease-in-out infinite}@keyframes g3{0%,50.0%{opacity:0}53.0%,66.7%{opacity:1}72.7%,100%{opacity:.25}}
+  .n3{animation:n3 10s ease-in-out infinite}@keyframes n3{0%,50.0%{fill:#475569}53.0%,100%{fill:#5eead4}}
+  .g4{animation:g4 10s ease-in-out infinite}@keyframes g4{0%,66.7%{opacity:0}69.7%,83.3%{opacity:1}89.3%,100%{opacity:.25}}
+  .n4{animation:n4 10s ease-in-out infinite}@keyframes n4{0%,66.7%{fill:#475569}69.7%,100%{fill:#5eead4}}</style>
+  <defs><radialGradient id="bg" cx="8%" cy="-15%" r="95%"><stop offset="0" stop-color="#1e3a5f"/><stop offset=".62" stop-color="#0b1020"/></radialGradient></defs>
+  <rect width="1200" height="420" rx="16" fill="url(#bg)"/>
+  <text class="t m" x="52" y="68" font-size="14" fill="#5eead4" letter-spacing="1">/bridge-kit:advise</text>
+  <text class="t" x="50" y="124" font-size="44" font-weight="700" letter-spacing="-1">Bridge Kit</text>
+  <text class="t" x="52" y="166" font-size="19" fill-opacity=".62">Sets up claude.ai Projects from the Claude Code setup you already have,</text>
+  <text class="t" x="52" y="192" font-size="19" fill-opacity=".62">and tells you what to fix first.</text>
+  <rect class="card" x="52" y="250" width="206" height="126" rx="12"/><rect class="glow g0" x="52" y="250" width="206" height="126" rx="12"/>
+  <text class="t m n0" x="68" y="278" font-size="12">01</text>
+  <text class="t" x="68" y="304" font-size="19" font-weight="600">Scan</text>
+  <text class="t" x="68" y="332" font-size="13" fill-opacity=".62">skills, MCP servers,</text><text class="t" x="68" y="351" font-size="13" fill-opacity=".62">settings, your repos</text>
+  <rect class="card" x="274" y="250" width="206" height="126" rx="12"/><rect class="glow g1" x="274" y="250" width="206" height="126" rx="12"/>
+  <text class="t m n1" x="290" y="278" font-size="12">02</text>
+  <text class="t" x="290" y="304" font-size="19" font-weight="600">Explain</text>
+  <text class="t" x="290" y="332" font-size="13" fill-opacity=".62">how a Project, memory</text><text class="t" x="290" y="351" font-size="13" fill-opacity=".62">and tasks help you</text>
+  <rect class="card" x="496" y="250" width="206" height="126" rx="12"/><rect class="glow g2" x="496" y="250" width="206" height="126" rx="12"/>
+  <text class="t m n2" x="512" y="278" font-size="12">03</text>
+  <text class="t" x="512" y="304" font-size="19" font-weight="600">Suggest</text>
+  <text class="t" x="512" y="332" font-size="13" fill-opacity=".62">instructions, memory,</text><text class="t" x="512" y="351" font-size="13" fill-opacity=".62">tasks, skill bundles</text>
+  <rect class="card" x="718" y="250" width="206" height="126" rx="12"/><rect class="glow g3" x="718" y="250" width="206" height="126" rx="12"/>
+  <text class="t m n3" x="734" y="278" font-size="12">04</text>
+  <text class="t" x="734" y="304" font-size="19" font-weight="600">Flag</text>
+  <text class="t" x="734" y="332" font-size="13" fill-opacity=".62">leaked keys, .env in git,</text><text class="t" x="734" y="351" font-size="13" fill-opacity=".62">skills claude.ai refuses</text>
+  <rect class="card" x="940" y="250" width="206" height="126" rx="12"/><rect class="glow g4" x="940" y="250" width="206" height="126" rx="12"/>
+  <text class="t m n4" x="956" y="278" font-size="12">05</text>
+  <text class="t" x="956" y="304" font-size="19" font-weight="600">Set up</text>
+  <text class="t" x="956" y="332" font-size="13" fill-opacity=".62">one step at a time,</text><text class="t" x="956" y="351" font-size="13" fill-opacity=".62">a yes before each change</text>
+  <rect x="52" y="394" width="1094" height="3" rx="1.5" fill="#1f2a44"/>
+  <rect class="bar" x="52" y="394" width="1094" height="3" rx="1.5"/>
+</svg>

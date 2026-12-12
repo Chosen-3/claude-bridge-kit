@@ -1,8 +1,14 @@
 {
   "name": "bridge-kit",
   "description": "Bridge Kit: move a local Claude Code setup into claude.ai Projects.",
-  "owner": { "name": "Chosen Systems" },
+  "owner": {
+    "name": "Chosen Systems"
+  },
   "plugins": [
-    { "name": "bridge-kit", "source": "./", "description": "Scan, sort, package and secret-check your local Claude Code setup for claude.ai Projects." }
+    {
+      "name": "bridge-kit",
+      "source": "./",
+      "description": "Setup advisor and packager for claude.ai Projects: scans your Claude Code setup and repos, explains how Projects help, drafts instructions, memory, least-privilege scheduled tasks and skill bundles, flags gaps such as leaked secrets, and walks setup with a yes before each change."
+    }
   ]
 }

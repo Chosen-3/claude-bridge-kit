@@ -80,6 +80,8 @@ const m = JSON.parse(readFileSync(join(repo, '.claude-plugin/marketplace.json'),
 assert.deepEqual(m.plugins[0].skills, ['./clean-skill', './local-skill']);
 w(join(home, 'bad.json'), JSON.stringify({ a: { skills: ['nope'] } }));
 assert.equal(run('make-marketplace.mjs', [repo, join(home, 'bad.json')]).status, 1);
+assert.match(mm.stderr, /WARN \(claude.ai would refuse\) clean-skill: front-matter key "argument-hint"/);
+assert.equal(run('make-marketplace.mjs', [repo, join(home, 'groups.json'), '--claude-ai']).status, 1);
 console.log('ok make-marketplace');
 
 // drift nudge
@@ -93,4 +95,48 @@ console.log('ok drift-nudge');
 // secret-scan CLI
 assert.equal(run('secret-scan.mjs', [join(cdir, 'skills/leaky-skill')]).status, 1);
 assert.equal(run('secret-scan.mjs', [join(cdir, 'skills/clean-skill')]).status, 0);
-console.log('ok secret-scan\nALL PASS');
+console.log('ok secret-scan');
+
+// advise: a fake repo with Sentry, a lockfile, a deploy config, an unignored .env and a leaked key
+const r = join(home, 'work', 'shop-site');
+w(join(r, '.git/config'), `[remote "origin"]\n\turl = https://someone:${fakeKey}@github.com/acme/shop-site.git\n`);
+w(join(r, 'package.json'), JSON.stringify({ dependencies: { '@sentry/node': '1', next: '1' }, scripts: { test: 'node t.js' } }));
+w(join(r, 'package-lock.json'), '{}');
+w(join(r, 'netlify.toml'), '[build]');
+w(join(r, '.gitignore'), 'node_modules\n');
+w(join(r, '.env'), 'X=1\n');
+w(join(r, 'src/config.js'), `const k = "${fakeKey}";\n`);
+w(join(cdir, 'skills/tag-skill/SKILL.md'), '---\nname: tag-skill\ndescription: Use for the <Canvas> element.\n---\nx\n');
+w(join(home, '.claude.json'), JSON.stringify({ mcpServers: { Tool: { command: 'a' }, tool: { command: 'b' }, remote: { type: 'http', url: 'https://mcp.example.com' } } }));
+assert.equal(run('inventory.mjs', ['--out', join(home, 'inv2.json')]).status, 0);
+const kit = join(home, 'kit');
+const a = run('advise.mjs', ['--inventory', join(home, 'inv2.json'), '--out', kit, '--repo', r]);
+assert.equal(a.status, 0, a.stdout + a.stderr);
+const sum = JSON.parse(a.stdout);
+for (const t of ['morning-brief', 'error-triage', 'site-health', 'deps-secrets-sweep', 'memory-hygiene']) assert.ok(sum.tasks.includes(t), t);
+assert.deepEqual(sum.leaks, []);
+const advice = JSON.parse(readFileSync(join(kit, 'advice.json'), 'utf8'));
+assert.equal(advice.repos[0].remote.slug, 'acme/shop-site');
+const whats = advice.gaps.map((g) => g.what).join('\n');
+assert.match(whats, /\.env exists and \.gitignore does not cover it/);
+assert.match(whats, /secret-shaped string\(s\): src\/config\.js:1 github-token/);
+assert.match(whats, /"tag-skill" has < or >/);
+assert.match(whats, /"clean-skill" uses front-matter keys claude.ai refuses: argument-hint, user-invocable/);
+assert.match(whats, /"Tool" and "tool" differ only in letter case/);
+assert.match(whats, /has no CLAUDE\.md/);
+const all = ['ADVICE.md', 'SETUP-CHECKLIST.md', 'advice.json', 'drafts/project-instructions.md', 'drafts/memory/MEMORY.md', 'drafts/scheduled/GUARDRAILS.md', 'drafts/scheduled/TASKS.md', 'drafts/scheduled/error-triage/SKILL.md']
+  .map((f) => readFileSync(join(kit, f), 'utf8')).join('\n');
+assert.ok(!all.includes(fakeKey), 'advice leaked a token');
+assert.ok(!all.includes(home), 'advice leaked the home path');
+assert.match(all, /Tools for this run, and nothing else:\*\* Sentry connector/);
+// task skills pass the claude.ai front-matter rules
+const tf = readFileSync(join(kit, 'drafts/scheduled/site-health/SKILL.md'), 'utf8').match(/^---\n([\s\S]*?)\n---/)[1];
+assert.deepEqual(tf.split('\n').map((l) => l.split(':')[0]), ['name', 'description']);
+assert.ok(!/[<>]/.test(tf));
+console.log('ok advise');
+
+// advise refuses to finish when a draft carries a secret (here via the project name)
+const bad = run('advise.mjs', ['--inventory', join(home, 'inv2.json'), '--out', join(home, 'kit2'), '--project-name', fakeKey]);
+assert.equal(bad.status, 1);
+assert.ok(!bad.stdout.includes(fakeKey) && !bad.stderr.includes(fakeKey));
+console.log('ok advise leak guard\nALL PASS');
