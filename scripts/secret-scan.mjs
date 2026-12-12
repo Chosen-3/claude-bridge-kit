@@ -3,6 +3,8 @@
 // Usage: node secret-scan.mjs <file-or-dir> [...]  (exit 1 when anything is found)
 // Import scanText() to use it from other scripts.
 import { readFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { walk } from './lib.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -34,11 +36,30 @@ const BINARY = /\.(png|jpe?g|gif|webp|ico|glb|gltf|bin|zip|gz|mp4|mov|webm|woff2
 export function scanPaths(paths) {
   const found = [];
   const one = (p) => {
-    if (BINARY.test(p) || statSync(p).size > 5_000_000) return;
-    for (const h of scanText(readFileSync(p, 'utf8'))) found.push({ path: p, ...h });
+    // A locked or vanished file (a live browser profile, a database in use) is skipped, never fatal.
+    let text;
+    try { if (BINARY.test(p) || statSync(p).size > 5_000_000) return; text = readFileSync(p, 'utf8'); } catch { return; }
+    for (const h of scanText(text)) found.push({ path: p, ...h });
   };
   for (const p of paths) statSync(p).isDirectory() ? walk(p, one) : one(p);
   return found;
+}
+
+// Files git would publish: tracked plus untracked-but-not-ignored. Null when dir is not a git work tree.
+export function gitFiles(dir) {
+  try {
+    const out = execFileSync('git', ['-C', dir, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\0').filter(Boolean).map((f) => join(dir, f));
+  } catch { return null; }
+}
+
+// Scan a repo the way it would leave the machine: in a git work tree, only files git would publish
+// (ignored .env files, browser profiles and caches stay out); elsewhere the whole folder.
+export function scanRepo(dir) {
+  const files = gitFiles(dir);
+  if (!files) return scanPaths([dir]);
+  return scanPaths(files.filter((f) => { try { return statSync(f).isFile(); } catch { return false; } }));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

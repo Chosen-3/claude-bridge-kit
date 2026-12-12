@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-12)
+- Repo secret scan reads only files git would publish (tracked, or untracked and not ignored), so ignored `.env` files, browser profiles and caches no longer count as leaks.
+- A locked or vanished file is skipped instead of crashing the scan (seen on a live Chrome profile on Windows: EBUSY).
+- `inventory.mjs` suggests `claude-ai-marketplace` for a skill over 30 MB (it said `plugin`, which is not one of the nine destinations).
 - Repo hardening: SECURITY.md (private vulnerability reports, release checksums), CONTRIBUTING.md, CODEOWNERS, Dependabot for workflow actions, CodeQL.
 - Workflows pin every action to a commit SHA, run with read-only tokens and no stored credentials, and pin the Claude Code version used for validation (its install script still runs: it fetches the native binary).
 - New release workflow: a `v*` tag that matches plugin.json builds a zip of the tagged commit plus its SHA-256 and attaches both to a GitHub release.

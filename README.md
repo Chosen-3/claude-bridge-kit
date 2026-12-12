@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0-c8281e?style=flat-square&labelColor=12161e" alt="Version 0.2.0">
+  <img src="https://img.shields.io/badge/version-0.2.1-c8281e?style=flat-square&labelColor=12161e" alt="Version 0.2.1">
   <img src="https://img.shields.io/badge/license-MIT-c8281e?style=flat-square&labelColor=12161e" alt="MIT License">
   <img src="https://img.shields.io/badge/node-18%2B-c8281e?style=flat-square&labelColor=12161e&logo=nodedotjs&logoColor=ebebe6" alt="Node 18 or newer">
 </p>
