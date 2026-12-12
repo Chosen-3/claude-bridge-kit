@@ -25,7 +25,7 @@ function classify(it) {
       if (it.synced) return 'already-on-claude-ai';
       if (it.secretFindings) return 'keep-local';
       if (it.localHints >= 3) return 'keep-local';
-      return it.bytes > 30_000_000 ? 'plugin' : 'claude-ai-skill';
+      return it.bytes > 30_000_000 ? 'claude-ai-marketplace' : 'claude-ai-skill';
     case 'agent': case 'command': return 'repo-claude';
     case 'plugin': return it.hasTopLevelBin ? 'keep-local' : 'claude-ai-marketplace';
     case 'mcp': return it.transport === 'stdio' ? 'keep-local' : 'connector';
