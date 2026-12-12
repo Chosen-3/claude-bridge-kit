@@ -57,7 +57,8 @@ function repoSignals(dir) {
   const settings = readJson(join(dc, 'settings.json')) || {};
   const gi = has('.gitignore') ? readFileSync(join(dir, '.gitignore'), 'utf8') : '';
   const envFiles = readdirSync(dir).filter((f) => /^\.env(\..+)?$/.test(f) && !/\.(example|sample|template)$/.test(f));
-  const secretHits = scanRepo(dir).filter((h) => !/[\\/](test|tests|fixtures?|__tests__)[\\/]/.test(h.path));
+  const unread = [];
+  const secretHits = scanRepo(dir, unread).filter((h) => !/[\\/](test|tests|fixtures?|__tests__)[\\/]/.test(h.path));
   return {
     name: basename(dir), remote: remoteOf(dir),
     claudeMd: has('CLAUDE.md') || has('.claude/CLAUDE.md'),
@@ -76,6 +77,7 @@ function repoSignals(dir) {
     siteHint: has('CNAME') ? readFileSync(join(dir, 'CNAME'), 'utf8').trim().split(/\s/)[0] : (pkg.homepage || null),
     envNotIgnored: envFiles.filter((f) => !ignored(f, gi)),
     secretFindings: secretHits.map((h) => `${h.path.slice(dir.length + 1).replace(/\\/g, '/')}:${h.line} ${h.rule}`),
+    notScanned: unread.map((u) => `${u.path.slice(dir.length + 1).replace(/\\/g, '/')} (${u.code})`),
   };
 }
 const repoInfo = repos.filter((r) => existsSync(r)).map(repoSignals);
@@ -100,6 +102,7 @@ for (const st of of('settings')) {
 }
 for (const r of repoInfo) {
   if (r.secretFindings.length) gap('high', `Repo ${r.name}: ${r.secretFindings.length} secret-shaped string(s): ${r.secretFindings.slice(0, 5).join('; ')}${r.secretFindings.length > 5 ? ' ...' : ''}`, 'Move each value to an environment variable and rotate it. A secret in git history stays there until the history is rewritten.');
+  if (r.notScanned.length) gap('medium', `Repo ${r.name}: the secret scan could not read ${r.notScanned.length} file(s): ${r.notScanned.slice(0, 5).join('; ')}${r.notScanned.length > 5 ? ' ...' : ''}`, 'Close the program holding them (a browser or a database), then run advise again. If they should never be published, add them to .gitignore.');
   if (r.envNotIgnored.length) gap('high', `Repo ${r.name}: ${r.envNotIgnored.join(', ')} exists and .gitignore does not cover it.`, 'Add .env* to .gitignore before the next commit.');
   if (!r.claudeMd) gap('medium', `Repo ${r.name} has no CLAUDE.md.`, 'Run /init in it. Cloud threads read CLAUDE.md as the runbook for the repo.');
   if (!r.workflows) gap('low', `Repo ${r.name} has no CI workflows.`, 'Without CI nothing checks a cloud thread\'s PR. Add a workflow that runs the tests.');

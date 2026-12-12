@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // End-to-end checks against a throwaway fake home. Run: node test/run.mjs
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, truncateSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, truncateSync, rmSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { inflateRawSync } from 'node:zlib';
 import assert from 'node:assert/strict';
+import { scanPaths, scanRepo } from '../scripts/secret-scan.mjs';
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const home = mkdtempSync(join(tmpdir(), 'bk-home-'));
@@ -110,6 +111,44 @@ console.log('ok drift-nudge');
 assert.equal(run('secret-scan.mjs', [join(cdir, 'skills/leaky-skill')]).status, 1);
 assert.equal(run('secret-scan.mjs', [join(cdir, 'skills/clean-skill')]).status, 0);
 console.log('ok secret-scan');
+
+// repo scan: in a git work tree only files git would publish are read
+const gr = join(home, 'work', 'git-repo');
+w(join(gr, '.gitignore'), '.env.local\ncache/\n');
+w(join(gr, '.env.local'), `TOKEN=${fakeKey}\n`);
+w(join(gr, 'cache/blob.txt'), `t=${fakeKey}\n`);
+w(join(gr, 'src/app.js'), `const k = "${fakeKey}";\n`);
+const gi = spawnSync('git', ['init', '-q', gr], { encoding: 'utf8' });
+assert.equal(gi.status, 0, `git init failed: ${gi.stderr}`);
+const repoHits = scanRepo(gr, []);
+assert.deepEqual(repoHits.map((h) => h.path.slice(gr.length + 1).replace(/\\/g, '/')), ['src/app.js']);
+console.log('ok repo scan');
+
+// a file that can't be read is reported as not scanned, never counted clean
+const lockedDir = join(home, 'locked');
+const locked = join(lockedDir, 'notes.txt');
+w(locked, 'nothing here\n');
+const lock = process.platform === 'win32'
+  ? () => spawnSync('icacls', [locked, '/deny', `${process.env.USERNAME}:(R)`], { encoding: 'utf8' })
+  : () => chmodSync(locked, 0o000);
+const unlock = process.platform === 'win32'
+  ? () => spawnSync('icacls', [locked, '/remove:d', process.env.USERNAME], { encoding: 'utf8' })
+  : () => chmodSync(locked, 0o644);
+lock();
+let lockHeld = true;
+try { readFileSync(locked); lockHeld = false; } catch { /* unreadable, as intended */ }
+if (lockHeld) {
+  const skipped = [];
+  assert.deepEqual(scanPaths([lockedDir], skipped), []);
+  assert.equal(skipped.length, 1);
+  assert.ok(['EACCES', 'EPERM'].includes(skipped[0].code), skipped[0].code);
+  assert.throws(() => scanPaths([lockedDir]), (e) => ['EACCES', 'EPERM'].includes(e.code));
+  const cli = run('secret-scan.mjs', [lockedDir]);
+  assert.equal(cli.status, 1);
+  assert.match(cli.stdout, /notes\.txt: not scanned \((EACCES|EPERM)\)/);
+}
+unlock();
+console.log(lockHeld ? 'ok unreadable file' : 'ok unreadable file (skipped: this user can read any file)');
 
 // advise: a fake repo with Sentry, a lockfile, a deploy config, an unignored .env and a leaked key
 const r = join(home, 'work', 'shop-site');

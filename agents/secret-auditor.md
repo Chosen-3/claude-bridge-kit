@@ -12,7 +12,8 @@ Input: a kit folder path and the output of `secret-scan.mjs` for it.
 
 1. Treat every scanner finding as real unless the line is clearly a placeholder
    (`YOUR_KEY_HERE`, `xxx`, `<token>`), a public key meant to ship (e.g. a Supabase
-   `sb_publishable_` anon key), or documentation of a pattern.
+   `sb_publishable_` anon key), or documentation of a pattern. A `path: not scanned (CODE)` line
+   means the scanner could not read that file: read it yourself, and if you can't, BLOCK on it.
 2. Grep the kit for what the scanner misses: `password`, `passwd`, `secret`, `token`, `apikey`,
    `Authorization`, `cookie`, email addresses, phone numbers, street addresses, account or card
    numbers, absolute home paths (`/Users/`, `C:\Users\`, `/home/`), and names of people who are not
