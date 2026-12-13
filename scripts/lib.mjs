@@ -33,12 +33,21 @@ export function parseYamlish(src) {
   return out;
 }
 
-export function walk(dir, fn, skip = new Set(['node_modules', '.git', '.venv', '__pycache__', '.trash'])) {
-  if (!existsSync(dir)) return;
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
+// onError(dir, error), optional: called for a folder that can't be listed (locked, gone, no
+// permission), and the walk goes on without it. Without onError a missing folder is skipped and any
+// other error is thrown.
+export function walk(dir, fn, skip = new Set(['node_modules', '.git', '.venv', '__pycache__', '.trash']), onError) {
+  let entries;
+  if (onError) {
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch (err) { onError(dir, err); return; }
+  } else {
+    if (!existsSync(dir)) return;
+    entries = readdirSync(dir, { withFileTypes: true });
+  }
+  for (const e of entries) {
     if (skip.has(e.name)) continue;
     const p = join(dir, e.name);
-    if (e.isDirectory()) walk(p, fn, skip); else if (e.isFile()) fn(p);
+    if (e.isDirectory()) walk(p, fn, skip, onError); else if (e.isFile()) fn(p);
   }
 }
 

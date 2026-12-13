@@ -37,23 +37,29 @@ const BINARY = /\.(png|jpe?g|gif|webp|ico|glb|gltf|bin|zip|gz|mp4|mov|webm|woff2
 // in use), gone since it was listed, or not ours to read.
 const UNREADABLE = new Set(['EBUSY', 'EPERM', 'EACCES', 'ENOENT']);
 
-// skipped: pass an array to collect files that could not be read, as { path, code }, instead of
-// failing on the first one. An unscanned file is not a clean file, so callers must report them.
+// skipped: pass an array to collect files and folders that could not be read, as { path, code },
+// instead of failing on the first one. An unscanned file is not a clean file, so callers must report
+// them.
 export function scanPaths(paths, skipped) {
   const found = [];
+  const unread = (p, e) => {
+    if (!skipped || !UNREADABLE.has(e.code)) throw e;
+    skipped.push({ path: p, code: e.code });
+  };
   const one = (p) => {
     let text;
     try {
       if (BINARY.test(p) || statSync(p).size > 5_000_000) return;
       text = readFileSync(p, 'utf8');
-    } catch (e) {
-      if (!skipped || !UNREADABLE.has(e.code)) throw e;
-      skipped.push({ path: p, code: e.code });
-      return;
-    }
+    } catch (e) { unread(p, e); return; }
     for (const h of scanText(text)) found.push({ path: p, ...h });
   };
-  for (const p of paths) statSync(p).isDirectory() ? walk(p, one) : one(p);
+  // A listed path can also vanish or lock between being listed and being checked here.
+  for (const p of paths) {
+    let isDir;
+    try { isDir = statSync(p).isDirectory(); } catch (e) { unread(p, e); continue; }
+    if (isDir) walk(p, one, undefined, unread); else one(p);
+  }
   return found;
 }
 
@@ -61,13 +67,19 @@ export function scanPaths(paths, skipped) {
 // PATH, so start it from this script's own folder, never from a repo being scanned.
 const HERE = dirname(fileURLToPath(import.meta.url));
 
+// Variables that point git at another repo or index than the folder it is given. Inherited from a
+// git hook or a wrapper, they would make it list another repo's files, and the scan would come back
+// falsely clean.
+const GIT_LOCATION = new Set(['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE']);
+
 // Files git would publish: tracked plus untracked-but-not-ignored. Null when dir is not a git work tree.
 // The repo being scanned may not be the user's own: core.fsmonitor in its .git/config names a program
 // that git runs while listing files, so it is switched off here.
 export function gitFiles(dir) {
   try {
     const out = execFileSync('git', ['-c', 'core.fsmonitor=false', '-C', resolve(dir), 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-      { cwd: HERE, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+      { cwd: HERE, env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !GIT_LOCATION.has(k.toUpperCase()))),
+        encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
     return out.split('\0').filter(Boolean).map((f) => join(dir, f));
   } catch { return null; }
 }

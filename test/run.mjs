@@ -119,41 +119,61 @@ w(join(gr, '.env.local'), `TOKEN=${fakeKey}\n`);
 w(join(gr, 'cache/blob.txt'), `t=${fakeKey}\n`);
 w(join(gr, 'src/app.js'), `const k = "${fakeKey}";\n`);
 const gi = spawnSync('git', ['init', '-q', gr], { encoding: 'utf8' });
+assert.equal(gi.status, 0, `git init failed: ${gi.stderr}`);
 // a repo that names a program in core.fsmonitor must not get it run by the scan
 const fsmMarker = join(home, 'fsmonitor-ran');
 w(join(home, 'fsmonitor-hook.mjs'), `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(fsmMarker)}, 'ran');\n`);
 const fsmCmd = `"${process.execPath.replace(/\\/g, '/')}" "${join(home, 'fsmonitor-hook.mjs').replace(/\\/g, '/')}"`;
 assert.equal(spawnSync('git', ['-C', gr, 'config', 'core.fsmonitor', fsmCmd], { encoding: 'utf8' }).status, 0);
-assert.equal(gi.status, 0, `git init failed: ${gi.stderr}`);
 const repoHits = scanRepo(gr, []);
 assert.deepEqual(repoHits.map((h) => h.path.slice(gr.length + 1).replace(/\\/g, '/')), ['src/app.js']);
 assert.ok(!existsSync(fsmMarker), 'scanRepo ran the repo\'s core.fsmonitor program');
+// GIT_DIR and GIT_WORK_TREE left over from a hook must not point the scan at another repo
+const other = join(home, 'work', 'other-repo');
+w(join(other, 'readme.txt'), 'hello\n');
+assert.equal(spawnSync('git', ['init', '-q', other], { encoding: 'utf8' }).status, 0);
+process.env.GIT_DIR = join(other, '.git');
+process.env.GIT_WORK_TREE = other;
+let envHits;
+try { envHits = scanRepo(gr, []); } finally { delete process.env.GIT_DIR; delete process.env.GIT_WORK_TREE; }
+assert.deepEqual(envHits.map((h) => h.path.slice(gr.length + 1).replace(/\\/g, '/')), ['src/app.js']);
+// a listed file that is gone by the time it is checked is reported, not thrown
+const gone = join(gr, 'src', 'gone.js');
+const goneSkipped = [];
+assert.deepEqual(scanPaths([gone], goneSkipped), []);
+assert.deepEqual(goneSkipped, [{ path: gone, code: 'ENOENT' }]);
+assert.throws(() => scanPaths([gone]), (e) => e.code === 'ENOENT');
 console.log('ok repo scan');
 
 // a file that can't be read is reported as not scanned, never counted clean
 const lockedDir = join(home, 'locked');
 const locked = join(lockedDir, 'notes.txt');
+const lockedSub = join(lockedDir, 'sealed');
 w(locked, 'nothing here\n');
-const lock = process.platform === 'win32'
-  ? () => spawnSync('icacls', [locked, '/deny', `${process.env.USERNAME}:(R)`], { encoding: 'utf8' })
-  : () => chmodSync(locked, 0o000);
-const unlock = process.platform === 'win32'
-  ? () => spawnSync('icacls', [locked, '/remove:d', process.env.USERNAME], { encoding: 'utf8' })
-  : () => chmodSync(locked, 0o644);
-lock();
+w(join(lockedSub, 'inner.txt'), 'nothing here either\n');
+const lock = (p) => (process.platform === 'win32'
+  ? spawnSync('icacls', [p, '/deny', `${process.env.USERNAME}:(R)`], { encoding: 'utf8' })
+  : chmodSync(p, 0o000));
+const unlock = (p, mode) => (process.platform === 'win32'
+  ? spawnSync('icacls', [p, '/remove:d', process.env.USERNAME], { encoding: 'utf8' })
+  : chmodSync(p, mode));
+lock(locked);
+lock(lockedSub);
 let lockHeld = true;
 try { readFileSync(locked); lockHeld = false; } catch { /* unreadable, as intended */ }
 if (lockHeld) {
   const skipped = [];
   assert.deepEqual(scanPaths([lockedDir], skipped), []);
-  assert.equal(skipped.length, 1);
-  assert.ok(['EACCES', 'EPERM'].includes(skipped[0].code), skipped[0].code);
+  const rel = skipped.map((s) => `${s.path.slice(lockedDir.length + 1)} ${['EACCES', 'EPERM'].includes(s.code)}`).sort();
+  assert.deepEqual(rel, ['notes.txt true', 'sealed true']);
   assert.throws(() => scanPaths([lockedDir]), (e) => ['EACCES', 'EPERM'].includes(e.code));
   const cli = run('secret-scan.mjs', [lockedDir]);
   assert.equal(cli.status, 1);
   assert.match(cli.stdout, /notes\.txt: not scanned \((EACCES|EPERM)\)/);
+  assert.match(cli.stdout, /sealed: not scanned \((EACCES|EPERM)\)/);
 }
-unlock();
+unlock(locked, 0o644);
+unlock(lockedSub, 0o755);
 console.log(lockHeld ? 'ok unreadable file' : 'ok unreadable file (skipped: this user can read any file)');
 
 // advise: a fake repo with Sentry, a lockfile, a deploy config, an unignored .env and a leaked key
